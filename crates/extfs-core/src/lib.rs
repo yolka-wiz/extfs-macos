@@ -11,14 +11,19 @@
 //! * Never mutate a source image.
 
 pub mod block;
+pub mod blockmap;
 pub mod bytes;
 pub mod error;
+pub mod extents;
 pub mod features;
 pub mod groups;
+pub mod inode;
+pub mod read_only;
 pub mod superblock;
 
 pub use block::Block;
 pub use error::{ExtfsError, ExtfsResult};
+pub use read_only::Filesystem;
 
 /// The ext4 on-disk magic number ("\123\357").
 pub const EXT_SUPER_MAGIC: u16 = 0xEF53;

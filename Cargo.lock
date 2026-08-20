@@ -27,6 +27,9 @@ dependencies = [
 [[package]]
 name = "extfs-core"
 version = "0.1.0"
+dependencies = [
+ "extfs-block",
+]
 
 [[package]]
 name = "extfs-inspect"

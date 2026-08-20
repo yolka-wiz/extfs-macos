@@ -176,12 +176,21 @@ pub fn file_device_from(bytes: &[u8]) -> (FileBlockDevice, PathBuf) {
 mod tests {
     use super::*;
     use std::io::Write;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+
+    fn temp_path() -> PathBuf {
+        let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+        std::env::temp_dir().join(format!(
+            "extfs_block_test_{}_{}.tmp",
+            std::process::id(),
+            n
+        ))
+    }
 
     fn tempfile_with(bytes: &[u8]) -> PathBuf {
-        let path = std::env::temp_dir().join(format!(
-            "extfs_block_test_{}.tmp",
-            std::process::id()
-        ));
+        let path = temp_path();
         let mut f = std::fs::File::create(&path).unwrap();
         f.write_all(bytes).unwrap();
         path

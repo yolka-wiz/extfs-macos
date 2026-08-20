@@ -10,3 +10,6 @@ description = "Portable read-only ext2/ext3/ext4 parser core"
 name = "extfs_core"
 
 [dependencies]
+
+[dev-dependencies]
+extfs-block = { path = "../extfs-block" }
