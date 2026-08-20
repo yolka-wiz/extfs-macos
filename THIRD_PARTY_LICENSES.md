@@ -18,6 +18,8 @@ dependency introduces a GPL/AGPL/LGPL policy conflict with this MIT project.
 | Crate / tool | Version | License | Status |
 |--------------|---------|---------|--------|
 | `sha2` (test tooling only, `extfs-testkit`) | 0.10 | MIT OR Apache-2.0 | Reviewed 2026-08-20; used only for manifest hashing in test/CI, not in the shipping core |
+| `fuser` (`extfs-fuse` adapter only) | 0.15 | MIT/Apache-2.0 | Reviewed 2026-08-20; Linux FUSE adapter only, never in the macOS/core path |
+| `libc` (`extfs-fuse` adapter only) | 0.2 | MIT OR Apache-2.0 | Reviewed 2026-08-20; errno constants for the FUSE adapter |
 | (core crates) | — | stdlib-only | — |
 
 ## Reference / oracle tools (not linked into the shipping core)

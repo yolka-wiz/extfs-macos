@@ -7,6 +7,7 @@ members = [
     "crates/extfs-inspect",
     "crates/extfs-cat",
     "crates/extfs-testkit",
+    "adapters/linux-fuse",
 ]
 
 # Stay lean. Only add a dependency when the standard library genuinely cannot

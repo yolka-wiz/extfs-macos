@@ -1,0 +1,69 @@
+name: linux
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '*.md']
+  pull_request:
+    paths-ignore: ['docs/**', '*.md']
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain & deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y e2fsprogs fuse3 libfuse3-dev pkg-config
+          rustup show 2>/dev/null || (rustup toolchain install stable --profile minimal && rustup default stable)
+          rustup component add rustfmt clippy
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy (strict)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Build
+        run: cargo build --workspace
+
+      - name: Unit + differential + fuzz tests
+        run: cargo test --workspace
+
+      - name: Fuzz smoke (release)
+        run: ./scripts/run-fuzz-smoke.sh
+
+      - name: Generate fixtures
+        run: ./scripts/generate-fixtures.sh
+
+      - name: Differential manifest comparison
+        run: ./scripts/compare-manifest.sh
+
+      - name: License policy
+        run: python3 scripts/check-licenses.py
+
+  fuse-smoke:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup fuse
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y e2fsprogs fuse3 libfuse3-dev pkg-config
+          sudo modprobe fuse || true
+          ls -la /dev/fuse
+          ( [ -e /dev/fuse ] && [ -w /dev/fuse ] ) || sudo chmod 666 /dev/fuse
+      - name: Build
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup default stable
+          cargo build -p extfs-fuse
+      - name: Mounted POSIX FUSE smoke
+        run: sudo bash scripts/test-linux-fuse.sh

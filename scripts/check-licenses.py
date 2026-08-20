@@ -30,6 +30,9 @@ ALLOWLIST = {
     # Test tooling only (extfs-testkit): sha2 for manifest hashing in CI.
     # MIT OR Apache-2.0, never linked into the shipping core.
     "sha2": "MIT OR Apache-2.0 (dual) - test tooling only, reviewed 2026-08-20",
+    # Linux FUSE adapter only (extfs-fuse), never in the macOS/core path.
+    "fuser": "MIT/Apache-2.0 (dual) - extfs-fuse adapter only, reviewed 2026-08-20",
+    "libc": "MIT OR Apache-2.0 (dual) - extfs-fuse adapter only, reviewed 2026-08-20",
 }
 
 BANNED_PREFIXES = ("gpl", "lgpl", "agpl")

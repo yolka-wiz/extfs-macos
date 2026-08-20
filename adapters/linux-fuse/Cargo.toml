@@ -1,0 +1,17 @@
+[package]
+name = "extfs-fuse"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Read-only Linux FUSE adapter (diagnostic/semantics reference)"
+
+[[bin]]
+name = "extfs-fuse"
+path = "src/main.rs"
+
+[dependencies]
+extfs-core = { path = "../../crates/extfs-core" }
+extfs-block = { path = "../../crates/extfs-block" }
+fuser = { version = "0.15", default-features = false }
+libc = "0.2"
