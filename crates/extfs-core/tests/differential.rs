@@ -171,3 +171,86 @@ fn rejects_directory_read_and_missing_inode() {
 
     let _ = std::fs::remove_file(&img);
 }
+
+#[test]
+fn walks_directory_tree_symlinks_and_paths() {
+    if !main_tools_present() {
+        eprintln!("SKIP: mke2fs/debugfs unavailable");
+        return;
+    }
+    let img = temp_img("walk", 32);
+    assert!(run(&format!(
+        "mke2fs -q -t ext4 -F {} >/dev/null 2>&1",
+        img.display()
+    )));
+
+    // Build a tree: /dir/sub/file.txt , /dir/link -> sub/file.txt , /top.txt
+    let p1 = std::env::temp_dir().join(format!("extfs_walk_a_{}.txt", std::process::id()));
+    let p2 = std::env::temp_dir().join(format!("extfs_walk_b_{}.txt", std::process::id()));
+    std::fs::write(&p1, b"alpha content\n").unwrap();
+    std::fs::write(&p2, b"beta content 42\n").unwrap();
+    assert!(run(&format!(
+        "debugfs -w -R 'mkdir /dir' {} >/dev/null 2>&1",
+        img.display()
+    )));
+    assert!(run(&format!(
+        "debugfs -w -R 'mkdir /dir/sub' {} >/dev/null 2>&1",
+        img.display()
+    )));
+    assert!(run(&format!(
+        "debugfs -w -R 'write {} /dir/sub/file.txt' {} >/dev/null 2>&1",
+        p1.display(),
+        img.display()
+    )));
+    assert!(run(&format!(
+        "debugfs -w -R 'write {} /top.txt' {} >/dev/null 2>&1",
+        p2.display(),
+        img.display()
+    )));
+    assert!(run(&format!(
+        "debugfs -w -R 'symlink /dir/link sub/file.txt' {} >/dev/null 2>&1",
+        img.display()
+    )));
+
+    let bytes = read_image_bytes(&img);
+    let dev = MemoryBlockDevice::new(bytes);
+    let fs = Filesystem::open(dev).unwrap();
+
+    // Root readdir must include dir/, top.txt.
+    let names: Vec<String> = fs
+        .readdir(2)
+        .unwrap()
+        .iter()
+        .map(|e| String::from_utf8_lossy(&e.name).into_owned())
+        .collect();
+    assert!(names.contains(&"dir".to_string()), "root listing {names:?}");
+    assert!(names.contains(&"top.txt".to_string()), "root listing {names:?}");
+
+    // Lookup paths.
+    let top = fs.lookup_path("/top.txt").unwrap();
+    let d = fs.inode(top).unwrap();
+    assert!(d.is_regular());
+    let mut buf = vec![0u8; 64];
+    let n = fs.read_file(top, 0, &mut buf).unwrap();
+    assert_eq!(&buf[..n], b"beta content 42\n");
+
+    let deep = fs.lookup_path("/dir/sub/file.txt").unwrap();
+    let mut buf2 = vec![0u8; 64];
+    let n2 = fs.read_file(deep, 0, &mut buf2).unwrap();
+    assert_eq!(&buf2[..n2], b"alpha content\n");
+
+    // Symlink resolution.
+    let link = fs.lookup_path("/dir/link").expect("symlink resolves");
+    assert_eq!(link, deep, "symlink /dir/link should resolve to file.txt inode");
+    let target = fs.readlink(fs.lookup_path("/dir/link").unwrap()).unwrap();
+    assert_eq!(target, b"sub/file.txt");
+
+    // Directory node must not be readable as a file.
+    let dir_ino = fs.lookup_path("/dir").unwrap();
+    assert!(fs.read_file(dir_ino, 0, &mut [0u8; 8]).is_err());
+
+    let _ = std::fs::remove_file(&img);
+    let _ = std::fs::remove_file(&p1);
+    let _ = std::fs::remove_file(&p2);
+}
+

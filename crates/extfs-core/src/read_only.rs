@@ -65,6 +65,11 @@ impl<B: Block> Filesystem<B> {
         if inode.is_dir() {
             return Err(ExtfsError::IsDirectory);
         }
+        self.read_blocks(inode, offset, buf)
+    }
+
+    /// Read raw data of a (file or directory) inode across its blocks.
+    fn read_blocks(&self, inode: &Inode, offset: u64, buf: &mut [u8]) -> ExtfsResult<usize> {
         if offset >= inode.size {
             return Ok(0);
         }
@@ -108,4 +113,120 @@ impl<B: Block> Filesystem<B> {
     pub fn block_size(&self) -> u64 {
         u64::from(self.sb.block_size)
     }
+
+    // ---- Namespace operations (Phase 4) ----
+
+    /// Whether the filesystem uses the `filetype` directory-record layout.
+    pub fn has_filetype(&self) -> bool {
+        self.sb.feature_incompat & crate::features::INCOMPAT_FILETYPE != 0
+    }
+
+    /// Enumerate the entries (excluding `.`/`..`) of directory `dir_ino`.
+    pub fn readdir(&self, dir_ino: u64) -> ExtfsResult<Vec<crate::directories::DirEntry>> {
+        let inode = self.inode(dir_ino)?;
+        if !inode.is_dir() {
+            return Err(ExtfsError::NotDirectory);
+        }
+        let block_size = self.block_size() as usize;
+        let mut buf = vec![0u8; bytes_for(&inode, self)?];
+        let n = self.read_blocks(&inode, 0, &mut buf)?;
+        buf.truncate(n);
+
+        let mut out = Vec::new();
+        let mut off = 0usize;
+        while off < buf.len() {
+            let chunk = &buf[off..(off + block_size).min(buf.len())];
+            for e in crate::directories::parse_block(chunk, self.has_filetype(), block_size)? {
+                if e.name == b"." || e.name == b".." {
+                    continue;
+                }
+                out.push(e);
+            }
+            off += block_size;
+        }
+        Ok(out)
+    }
+
+    /// Look up `name` (raw bytes) in directory `dir_ino`; returns the inode.
+    pub fn lookup(&self, dir_ino: u64, name: &[u8]) -> ExtfsResult<u64> {
+        if name.is_empty() || name == b"." || name == b".." || name.contains(&b'/') {
+            return Err(ExtfsError::InvalidName);
+        }
+        for e in self.readdir(dir_ino)? {
+            if e.name == name {
+                return Ok(e.ino);
+            }
+        }
+        Err(ExtfsError::NotFound)
+    }
+
+    /// Resolve an absolute or relative `/`-separated path to an inode.
+    pub fn lookup_path(&self, path: &str) -> ExtfsResult<u64> {
+        let root = 2u64; // root inode
+        let mut cur = root;
+        let trimmed = path.trim_start_matches('/');
+        if trimmed.is_empty() {
+            return Ok(root);
+        }
+        for comp in trimmed.split('/') {
+            if comp.is_empty() || comp == "." {
+                continue;
+            }
+            if comp == ".." {
+                // .. handled by reading the parent linkage; keep simple:
+                // resolve .. from the containing directory. For MVP we rely on
+                // the caller walking from root, so reject .. here.
+                return Err(ExtfsError::InvalidName);
+            }
+            cur = self.lookup(cur, comp.as_bytes())?;
+            if self.inode(cur)?.is_symlink() {
+                // Follow symlinks in path components (target is raw bytes).
+                let target = self.readlink(cur)?;
+                let t = String::from_utf8_lossy(&target);
+                cur = self.lookup_path(&t)?;
+            }
+        }
+        Ok(cur)
+    }
+
+    /// Read a symlink target (fast or block-backed).
+    pub fn readlink(&self, ino: u64) -> ExtfsResult<Vec<u8>> {
+        let inode = self.inode(ino)?;
+        if !inode.is_symlink() {
+            return Err(ExtfsError::NotDirectory); // reuse: not a symlink path
+        }
+        // Fast symlink: target stored inline in i_block. The inline capacity
+        // scales with inode size: 60 (i_block) plus any bytes beyond the
+        // 128-byte base inode (e.g. 60+128=188 for a 256-byte inode).
+        let base = 60u64;
+        let cap = if self.sb.inode_size > 128 {
+            base + u64::from(self.sb.inode_size) - 128
+        } else {
+            base
+        };
+        if inode.size <= cap && !inode.uses_extents() && inode.blocks == 0 {
+            let sz = inode.size as usize;
+            let mut t = vec![0u8; sz];
+            t.copy_from_slice(&inode.block[..sz]);
+            return Ok(t);
+        }
+        // Slow symlink: read as a regular file.
+        let mut buf = vec![0u8; inode.size as usize];
+        let n = self.read_inode_data(&inode, 0, &mut buf)?;
+        buf.truncate(n);
+        Ok(buf)
+    }
+
+    /// A POSIX-like stat snapshot for an inode.
+    pub fn stat(&self, ino: u64) -> ExtfsResult<crate::types::Stat> {
+        let inode = self.inode(ino)?;
+        Ok(crate::types::Stat::from_inode(&inode))
+    }
+}
+
+/// Number of data bytes to read for an inode (bounded, checked).
+fn bytes_for<B: Block>(inode: &Inode, fs: &Filesystem<B>) -> ExtfsResult<usize> {
+    let dev_len = fs.dev.len();
+    let max_readable = inode.size.min(dev_len.saturating_sub(0));
+    usize::try_from(max_readable.min(64 * 1024 * 1024)).map_err(|_| ExtfsError::Overflow)
 }

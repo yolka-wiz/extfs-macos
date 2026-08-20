@@ -13,6 +13,7 @@
 pub mod block;
 pub mod blockmap;
 pub mod bytes;
+pub mod directories;
 pub mod error;
 pub mod extents;
 pub mod features;
@@ -20,6 +21,7 @@ pub mod groups;
 pub mod inode;
 pub mod read_only;
 pub mod superblock;
+pub mod types;
 
 pub use block::Block;
 pub use error::{ExtfsError, ExtfsResult};
