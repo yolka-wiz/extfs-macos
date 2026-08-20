@@ -27,14 +27,37 @@ REPO = Path(__file__).resolve().parent.parent
 # The machine-reviewed allowlist. Key = crate name, value = human statement.
 # Deliberately tiny: the core is stdlib-only.
 ALLOWLIST = {
-    # e.g. "serde": "MIT OR Apache-2.0 (dual licensed) - reviewed <date>"
+    # Test tooling only (extfs-testkit): sha2 for manifest hashing in CI.
+    # MIT OR Apache-2.0, never linked into the shipping core.
+    "sha2": "MIT OR Apache-2.0 (dual) - test tooling only, reviewed 2026-08-20",
 }
 
 BANNED_PREFIXES = ("gpl", "lgpl", "agpl")
 
 
+def workspace_members() -> set[str]:
+    """Names of crates defined inside this workspace (internal deps)."""
+    members = set()
+    root = REPO / "Cargo.toml"
+    if root.exists():
+        text = root.read_text()
+        # workspace.members = [ "crates/extfs-core", ... ]
+        m = re.search(r"members\s*=\s*\[(.*?)\]", text, re.S)
+        if m:
+            for item in re.findall(r'"([^"]+)"', m.group(1)):
+                p = (REPO / item).resolve()
+                mf = p / "Cargo.toml"
+                if mf.exists():
+                    t = mf.read_text()
+                    nm = re.search(r'name\s*=\s*"([^"]+)"', t)
+                    if nm:
+                        members.add(nm.group(1))
+    return members
+
+
 def collect_workspace_deps() -> set[str]:
     """Gather dependency names declared by any crate in the workspace."""
+    internal = workspace_members()
     deps: set[str] = set()
     manifests = list((REPO / "crates").glob("*/Cargo.toml"))
     root = REPO / "Cargo.toml"
@@ -59,7 +82,9 @@ def collect_workspace_deps() -> set[str]:
             m = dep_line.match(line)
             if m:
                 if in_table:
-                    deps.add(m.group("name"))
+                    name = m.group("name")
+                    if name not in internal:
+                        deps.add(name)
                 continue
             # A new top-level table ([...]) ends the current deps table.
             if in_table and line.strip().startswith("["):

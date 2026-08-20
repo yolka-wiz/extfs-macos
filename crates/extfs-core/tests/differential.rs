@@ -70,9 +70,7 @@ fn read_image_bytes(path: &PathBuf) -> Vec<u8> {
 
 /// Find an inode number by name using `debugfs`.
 fn inode_of(path: &str, name: &str) -> Option<u64> {
-    let (ok, out) = run_out(&format!(
-        "debugfs -R 'stat {name}' {path} 2>/dev/null"
-    ));
+    let (ok, out) = run_out(&format!("debugfs -R 'stat {name}' {path} 2>/dev/null"));
     if !ok {
         return None;
     }
@@ -98,24 +96,31 @@ fn reads_populated_ext4_file_bytes() {
     }
     let img = temp_img("read", 32);
     // mkfs
-    assert!(run(&format!(
-        "mke2fs -q -t ext4 -F {} >/dev/null 2>&1",
-        img.display()
-    )), "mke2fs failed");
+    assert!(
+        run(&format!(
+            "mke2fs -q -t ext4 -F {} >/dev/null 2>&1",
+            img.display()
+        )),
+        "mke2fs failed"
+    );
 
     // Populate a payload file.
     let content = b"payload 1234567890 |
-extfs differential read test content spanning\nmultiple lines\n".to_vec();
+extfs differential read test content spanning\nmultiple lines\n"
+        .to_vec();
     let tmpf = std::env::temp_dir().join(format!("extfs_payload_{}.txt", std::process::id()));
     std::fs::write(&tmpf, &content).unwrap();
-    assert!(run(&format!(
-        "debugfs -w -R 'write {} payload.txt' {} >/dev/null 2>&1",
-        tmpf.display(),
-        img.display()
-    )), "debugfs write failed");
+    assert!(
+        run(&format!(
+            "debugfs -w -R 'write {} payload.txt' {} >/dev/null 2>&1",
+            tmpf.display(),
+            img.display()
+        )),
+        "debugfs write failed"
+    );
 
-    let ino = inode_of(&img.display().to_string(), "payload.txt")
-        .expect("should find payload.txt inode");
+    let ino =
+        inode_of(&img.display().to_string(), "payload.txt").expect("should find payload.txt inode");
     assert!(ino > 0);
 
     let bytes = read_image_bytes(&img);
@@ -224,7 +229,10 @@ fn walks_directory_tree_symlinks_and_paths() {
         .map(|e| String::from_utf8_lossy(&e.name).into_owned())
         .collect();
     assert!(names.contains(&"dir".to_string()), "root listing {names:?}");
-    assert!(names.contains(&"top.txt".to_string()), "root listing {names:?}");
+    assert!(
+        names.contains(&"top.txt".to_string()),
+        "root listing {names:?}"
+    );
 
     // Lookup paths.
     let top = fs.lookup_path("/top.txt").unwrap();
@@ -241,7 +249,10 @@ fn walks_directory_tree_symlinks_and_paths() {
 
     // Symlink resolution.
     let link = fs.lookup_path("/dir/link").expect("symlink resolves");
-    assert_eq!(link, deep, "symlink /dir/link should resolve to file.txt inode");
+    assert_eq!(
+        link, deep,
+        "symlink /dir/link should resolve to file.txt inode"
+    );
     let target = fs.readlink(fs.lookup_path("/dir/link").unwrap()).unwrap();
     assert_eq!(target, b"sub/file.txt");
 
@@ -253,4 +264,3 @@ fn walks_directory_tree_symlinks_and_paths() {
     let _ = std::fs::remove_file(&p1);
     let _ = std::fs::remove_file(&p2);
 }
-

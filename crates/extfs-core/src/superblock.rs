@@ -152,19 +152,19 @@ impl Superblock {
             return Err(ExtfsError::Corrupt("inode size too small".into()));
         }
         // Feature audit — rejects unsupported/unsafe bits.
-        audit(self.feature_compat, self.feature_ro_compat, self.feature_incompat)?;
+        audit(
+            self.feature_compat,
+            self.feature_ro_compat,
+            self.feature_incompat,
+        )?;
         // Dirty / journal-recovery gate (read-only safety invariant).
         self.check_clean()?;
         // Desc size sanity; 64-bit or metadata_csum forces 64-byte descriptors.
-        let need_64 = self.feature_incompat & crate::features::INCOMPAT_64BIT != 0
-            || self.feature_ro_compat & crate::features::RO_COMPAT_METADATA_CSUM != 0;
-        let expected_desc: u16 = if need_64 { 64 } else { 32 };
-        if self.rev_level >= 1 && self.desc_size < 32 {
+        if self.rev_level >= 1 && (32..64).contains(&self.desc_size) {
+            // Stale/partial desc size written by some tools; trust our computed
+            // expectation for layout. Values below 32 are rejected as corrupt.
+        } else if self.desc_size != 0 && self.desc_size < 32 {
             return Err(ExtfsError::Corrupt("desc_size too small".into()));
-        }
-        if self.desc_size != 0 && self.desc_size < expected_desc {
-            // Some tools write a stale/partial desc size; treat values 32..64
-            // consistently by snapshotting our expectation.
         }
         Ok(())
     }
@@ -192,13 +192,10 @@ impl Superblock {
         self.blocks_count.div_ceil(u64::from(self.blocks_per_group))
     }
 
-    /// The group descriptor table byte offset (immediately after superblock).
+    /// The group descriptor table byte offset (immediately after superblock;
+    /// always 2048, regardless of block size).
     pub fn group_desc_offset(&self) -> u64 {
-        if self.block_size == 1024 {
-            2048
-        } else {
-            2048
-        }
+        2048
     }
 
     /// Flex group size in groups (1 << log_groups_per_flex), min 1.
@@ -231,10 +228,7 @@ mod tests {
     fn rejects_non_ext_magic() {
         let mut buf = [0u8; 1024];
         buf[off::MAGIC] = 0x00;
-        assert!(matches!(
-            Superblock::parse(&buf),
-            Err(ExtfsError::NotExt)
-        ));
+        assert!(matches!(Superblock::parse(&buf), Err(ExtfsError::NotExt)));
     }
 
     #[test]
@@ -268,7 +262,7 @@ mod tests {
         buf[off::DESC_SIZE..off::DESC_SIZE + 2].copy_from_slice(&32u16.to_le_bytes());
         let sb = Superblock::parse(&buf).unwrap();
         assert_eq!(sb.block_size, 1024);
-        assert_eq!(sb.descriptors_wide(), false);
+        assert!(!sb.descriptors_wide());
     }
 
     #[test]
@@ -286,6 +280,6 @@ mod tests {
         buf[off::DESC_SIZE..off::DESC_SIZE + 2].copy_from_slice(&64u16.to_le_bytes());
         let sb = Superblock::parse(&buf).unwrap();
         assert_eq!(sb.block_size, 4096);
-        assert_eq!(sb.descriptors_wide(), true);
+        assert!(sb.descriptors_wide());
     }
 }

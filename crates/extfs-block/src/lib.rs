@@ -39,6 +39,10 @@ impl std::error::Error for BlockError {}
 pub trait BlockDevice {
     /// Total device length in bytes.
     fn len(&self) -> u64;
+    /// True if the device is empty.
+    fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
     /// Logical sector size in bytes (informational).
     fn log_sector_size(&self) -> u32;
     /// Read exactly `dst.len()` bytes at `offset` into `dst`.
@@ -93,7 +97,10 @@ impl BlockDevice for FileBlockDevice {
         if end > self.len {
             return Err(BlockError::OutOfRange);
         }
-        let mut f = self.file.lock().map_err(|e| BlockError::Io(e.to_string()))?;
+        let mut f = self
+            .file
+            .lock()
+            .map_err(|e| BlockError::Io(e.to_string()))?;
         f.seek(SeekFrom::Start(offset))
             .map_err(|e| BlockError::Io(e.to_string()))?;
         f.read_exact(dst)
@@ -107,7 +114,8 @@ impl extfs_core::Block for FileBlockDevice {
         self.len
     }
     fn read_exact_at(&self, offset: u64, dst: &mut [u8]) -> extfs_core::ExtfsResult<()> {
-        self.read_at(offset, dst).map_err(|_| extfs_core::ExtfsError::Io)
+        self.read_at(offset, dst)
+            .map_err(|_| extfs_core::ExtfsError::Io)
     }
 }
 
@@ -116,7 +124,8 @@ impl extfs_core::Block for MemoryBlockDevice {
         self.bytes.len() as u64
     }
     fn read_exact_at(&self, offset: u64, dst: &mut [u8]) -> extfs_core::ExtfsResult<()> {
-        self.read_at(offset, dst).map_err(|_| extfs_core::ExtfsError::Io)
+        self.read_at(offset, dst)
+            .map_err(|_| extfs_core::ExtfsError::Io)
     }
 }
 
@@ -146,9 +155,7 @@ impl BlockDevice for MemoryBlockDevice {
             return Ok(());
         }
         let start = usize::try_from(offset).map_err(|_| BlockError::OutOfRange)?;
-        let end = start
-            .checked_add(dst.len())
-            .ok_or(BlockError::OutOfRange)?;
+        let end = start.checked_add(dst.len()).ok_or(BlockError::OutOfRange)?;
         let slice = self.bytes.get(start..end).ok_or(BlockError::OutOfRange)?;
         dst.copy_from_slice(slice);
         Ok(())
@@ -182,11 +189,7 @@ mod tests {
 
     fn temp_path() -> PathBuf {
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
-        std::env::temp_dir().join(format!(
-            "extfs_block_test_{}_{}.tmp",
-            std::process::id(),
-            n
-        ))
+        std::env::temp_dir().join(format!("extfs_block_test_{}_{}.tmp", std::process::id(), n))
     }
 
     fn tempfile_with(bytes: &[u8]) -> PathBuf {

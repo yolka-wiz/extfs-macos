@@ -14,6 +14,10 @@ pub const SUPERBLOCK_OFFSET: u64 = 1024;
 pub trait Block {
     /// Total device length in bytes.
     fn len(&self) -> u64;
+    /// True if the device is empty.
+    fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
     /// Read exactly `dst.len()` bytes at `offset` into `dst`.
     ///
     /// Must return an error if the range is not fully within the device, and

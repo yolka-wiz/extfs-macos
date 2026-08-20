@@ -249,7 +249,12 @@ mod tests {
     fn extents_64bit_flexbg_ok() {
         let incompat = INCOMPAT_FILETYPE | INCOMPAT_EXTENTS | INCOMPAT_64BIT | INCOMPAT_FLEX_BG;
         let ro = RO_COMPAT_METADATA_CSUM | RO_COMPAT_GDT_CSUM | RO_COMPAT_EXTRA_ISIZE;
-        assert!(audit(COMPAT_HAS_JOURNAL | COMPAT_DIR_INDEX | COMPAT_EXT_ATTR, ro, incompat).is_ok());
+        assert!(audit(
+            COMPAT_HAS_JOURNAL | COMPAT_DIR_INDEX | COMPAT_EXT_ATTR,
+            ro,
+            incompat
+        )
+        .is_ok());
     }
 
     #[test]

@@ -2,9 +2,9 @@
 //! testing against `dumpe2fs`. Stdlib-only JSON emitter (no serde) keeps the
 //! workspace dependency-free.
 
+use extfs_block::FileBlockDevice;
 use extfs_core::features::feature_names;
 use extfs_core::superblock::read_superblock;
-use extfs_block::{BlockDevice, FileBlockDevice};
 
 /// A minimal, escaping JSON string writer (no external crates).
 struct Json {
@@ -125,11 +125,19 @@ fn dump(dev: &FileBlockDevice) -> Result<String, extfs_core::ExtfsError> {
     j.comma();
 
     j.key("state");
-    j.str(if sb.state & 0x0001 != 0 { "clean" } else { "dirty" });
+    j.str(if sb.state & 0x0001 != 0 {
+        "clean"
+    } else {
+        "dirty"
+    });
     j.comma();
 
     j.key("dirty");
-    j.out.push_str(if sb.state & 0x0001 == 0 { "true" } else { "false" });
+    j.out.push_str(if sb.state & 0x0001 == 0 {
+        "true"
+    } else {
+        "false"
+    });
     j.comma();
 
     j.key("fs_features");
@@ -160,7 +168,11 @@ fn dump(dev: &FileBlockDevice) -> Result<String, extfs_core::ExtfsError> {
     j.comma();
 
     j.key("descriptors_wide");
-    j.out.push_str(if sb.descriptors_wide() { "true" } else { "false" });
+    j.out.push_str(if sb.descriptors_wide() {
+        "true"
+    } else {
+        "false"
+    });
 
     j.obj_end();
 
@@ -223,8 +235,3 @@ mod tests {
         assert_eq!(fs_type(&ext4), "ext4");
     }
 }
-
-// Re-export BlockDevice::log_sector_size usage to silence unused-import
-// apis if lint trips.
-#[allow(unused_imports)]
-use BlockDevice as _BlockDeviceTrait;

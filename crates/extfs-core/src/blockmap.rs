@@ -32,7 +32,12 @@ pub fn map_block<B: Block>(
     // Direct blocks: i_block[0..12] are u32 LE physical block numbers.
     if lblock < DIRECT as u64 {
         let off = (lblock as usize) * 4;
-        let raw = [i_block[off], i_block[off + 1], i_block[off + 2], i_block[off + 3]];
+        let raw = [
+            i_block[off],
+            i_block[off + 1],
+            i_block[off + 2],
+            i_block[off + 3],
+        ];
         let p = u32::from_le_bytes(raw);
         return Ok(if p == 0 { None } else { Some(u64::from(p)) });
     }
@@ -40,20 +45,34 @@ pub fn map_block<B: Block>(
 
     // Single indirect.
     let sin_off = DIRECT * 4;
-    let sin_raw = [i_block[sin_off], i_block[sin_off + 1], i_block[sin_off + 2], i_block[sin_off + 3]];
+    let sin_raw = [
+        i_block[sin_off],
+        i_block[sin_off + 1],
+        i_block[sin_off + 2],
+        i_block[sin_off + 3],
+    ];
     let sin_block = u32::from_le_bytes(sin_raw);
     if remaining < ptrs {
         if sin_block == 0 {
             return Ok(None);
         }
         let entry = read_ptr(dev, sin_block, block_size, remaining)?;
-        return Ok(if entry == 0 { None } else { Some(u64::from(entry)) });
+        return Ok(if entry == 0 {
+            None
+        } else {
+            Some(u64::from(entry))
+        });
     }
     remaining -= ptrs;
 
     // Double indirect.
     let din_off = (DIRECT + 1) * 4;
-    let din_raw = [i_block[din_off], i_block[din_off + 1], i_block[din_off + 2], i_block[din_off + 3]];
+    let din_raw = [
+        i_block[din_off],
+        i_block[din_off + 1],
+        i_block[din_off + 2],
+        i_block[din_off + 3],
+    ];
     let din_block = u32::from_le_bytes(din_raw);
     let outer = remaining / ptrs;
     let inner = remaining % ptrs;
@@ -66,13 +85,22 @@ pub fn map_block<B: Block>(
             return Ok(None);
         }
         let entry = read_ptr(dev, lvl1, block_size, inner)?;
-        return Ok(if entry == 0 { None } else { Some(u64::from(entry)) });
+        return Ok(if entry == 0 {
+            None
+        } else {
+            Some(u64::from(entry))
+        });
     }
     remaining -= ptrs * ptrs;
 
     // Triple indirect.
     let tin_off = (DIRECT + 2) * 4;
-    let tin_raw = [i_block[tin_off], i_block[tin_off + 1], i_block[tin_off + 2], i_block[tin_off + 3]];
+    let tin_raw = [
+        i_block[tin_off],
+        i_block[tin_off + 1],
+        i_block[tin_off + 2],
+        i_block[tin_off + 3],
+    ];
     let tin_block = u32::from_le_bytes(tin_raw);
     let a = remaining / (ptrs * ptrs);
     let b = (remaining / ptrs) % ptrs;
@@ -90,7 +118,11 @@ pub fn map_block<B: Block>(
             return Ok(None);
         }
         let entry = read_ptr(dev, lvl1, block_size, c)?;
-        return Ok(if entry == 0 { None } else { Some(u64::from(entry)) });
+        return Ok(if entry == 0 {
+            None
+        } else {
+            Some(u64::from(entry))
+        });
     }
 
     Err(ExtfsError::Overflow)
@@ -139,10 +171,7 @@ mod tests {
         let lblock = 12 + 2; // first indirect-covered block
         assert_eq!(map_block(&dev, &ib, 1024, lblock).unwrap(), Some(777));
         // entry beyond written defaults to zero => hole
-        assert_eq!(
-            map_block(&dev, &ib, 1024, lblock + 1).unwrap(),
-            None
-        );
+        assert_eq!(map_block(&dev, &ib, 1024, lblock + 1).unwrap(), None);
     }
 
     #[test]

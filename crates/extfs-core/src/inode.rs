@@ -132,16 +132,12 @@ pub fn read_inode<B: Block>(
         )));
     }
     // byte_offset = inode_table_block * block_size + idx * inode_size
-    let idx_off = idx
-        .checked_mul(inode_size)
-        .ok_or(ExtfsError::Overflow)?;
+    let idx_off = idx.checked_mul(inode_size).ok_or(ExtfsError::Overflow)?;
     let table_off = gd
         .inode_table
         .checked_mul(block_size)
         .ok_or(ExtfsError::Overflow)?;
-    let byte_offset = table_off
-        .checked_add(idx_off)
-        .ok_or(ExtfsError::Overflow)?;
+    let byte_offset = table_off.checked_add(idx_off).ok_or(ExtfsError::Overflow)?;
 
     let mut raw = vec![0u8; sb.inode_size as usize];
     dev.read_exact_at(byte_offset, &mut raw)

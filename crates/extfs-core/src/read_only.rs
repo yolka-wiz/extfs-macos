@@ -44,9 +44,19 @@ impl<B: Block> Filesystem<B> {
             return Err(ExtfsError::UnsupportedFeature("inline_data".into()));
         }
         if inode.uses_extents() {
-            crate::extents::map_block(&self.dev, &inode.block, u64::from(self.sb.block_size), lblock)
+            crate::extents::map_block(
+                &self.dev,
+                &inode.block,
+                u64::from(self.sb.block_size),
+                lblock,
+            )
         } else {
-            crate::blockmap::map_block(&self.dev, &inode.block, u64::from(self.sb.block_size), lblock)
+            crate::blockmap::map_block(
+                &self.dev,
+                &inode.block,
+                u64::from(self.sb.block_size),
+                lblock,
+            )
         }
     }
 
@@ -61,7 +71,12 @@ impl<B: Block> Filesystem<B> {
     }
 
     /// Core read: parse an already-loaded inode and fill `buf`.
-    pub fn read_inode_data(&self, inode: &Inode, offset: u64, buf: &mut [u8]) -> ExtfsResult<usize> {
+    pub fn read_inode_data(
+        &self,
+        inode: &Inode,
+        offset: u64,
+        buf: &mut [u8],
+    ) -> ExtfsResult<usize> {
         if inode.is_dir() {
             return Err(ExtfsError::IsDirectory);
         }

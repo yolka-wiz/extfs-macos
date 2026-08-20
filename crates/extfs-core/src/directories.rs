@@ -11,7 +11,7 @@
 //! (deleted) are skipped. Corrupt/looping records are a deterministic error,
 //! never a hang.
 
-use crate::bytes::{u16le};
+use crate::bytes::u16le;
 use crate::error::{ExtfsError, ExtfsResult};
 
 pub const ENTRY_HEADER: usize = 8;
@@ -31,8 +31,8 @@ pub struct DirEntry {
 ///
 /// `block_size` must be the filesystem block size; `has_filetype` selects the
 /// record layout. Returns an error on corrupt record geometry.
-pub fn parse_block<'a>(
-    data: &'a [u8],
+pub fn parse_block(
+    data: &[u8],
     has_filetype: bool,
     block_size: usize,
 ) -> ExtfsResult<Vec<DirEntry>> {
@@ -42,9 +42,7 @@ pub fn parse_block<'a>(
     while off + ENTRY_HEADER <= limit {
         let rec_len = u16le(data, off + 4)? as usize;
         if rec_len < ENTRY_HEADER || rec_len % 4 != 0 {
-            return Err(ExtfsError::Corrupt(format!(
-                "bad dir rec_len {rec_len}"
-            )));
+            return Err(ExtfsError::Corrupt(format!("bad dir rec_len {rec_len}")));
         }
         if off + rec_len > limit {
             // rec_len must not run past the end of the block.

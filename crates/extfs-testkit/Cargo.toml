@@ -9,4 +9,11 @@ description = "Shared test helpers and fixture-manifest types"
 [lib]
 name = "extfs_testkit"
 
+[[bin]]
+name = "extfs-dump"
+path = "src/bin/extfs_dump.rs"
+
 [dependencies]
+extfs-core = { path = "../extfs-core" }
+extfs-block = { path = "../extfs-block" }
+sha2 = { version = "0.10", default-features = false, features = ["std"] }

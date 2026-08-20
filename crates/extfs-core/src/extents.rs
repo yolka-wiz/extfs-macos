@@ -148,9 +148,7 @@ fn walk<B: Block>(
                 .map_err(|_| ExtfsError::Io)?;
             let chdr = parse_header(&cbuf[..HEADER_LEN])?;
             if chdr.magic != EXT_HEADER_MAGIC {
-                return Err(ExtfsError::Corrupt(
-                    "bad child extent header magic".into(),
-                ));
+                return Err(ExtfsError::Corrupt("bad child extent header magic".into()));
             }
             if chdr.depth as u32 + 1 != depth as u32 {
                 return Err(ExtfsError::Corrupt(
@@ -198,7 +196,8 @@ mod tests {
     fn unwritten_extent_is_hole() {
         let mut root = leaf_root(&[(0, 8, 200)]);
         // set unwritten bit on len
-        root[HEADER_LEN + 4..HEADER_LEN + 6].copy_from_slice(&(8u16 | EXTENT_FL_UNWRITTEN).to_le_bytes());
+        root[HEADER_LEN + 4..HEADER_LEN + 6]
+            .copy_from_slice(&(8u16 | EXTENT_FL_UNWRITTEN).to_le_bytes());
         let dev = testdev(&[0u8; 1024]);
         assert_eq!(map_block(&dev, &root, 1024, 2).unwrap(), None);
     }

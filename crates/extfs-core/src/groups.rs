@@ -44,7 +44,7 @@ impl GroupTable {
     pub fn read<B: Block>(dev: &B, sb: &Superblock) -> ExtfsResult<Self> {
         let n = sb.block_groups();
         let desc_size = sb.desc_size.max(sb_descriptor_size(sb));
-        if desc_size < 32 || desc_size > 64 {
+        if !(32..=64).contains(&desc_size) {
             return Err(ExtfsError::Corrupt(format!(
                 "invalid descriptor size {desc_size}"
             )));
@@ -53,7 +53,9 @@ impl GroupTable {
             .checked_mul(u64::from(desc_size))
             .ok_or(ExtfsError::Overflow)?;
         if total > 16 * 1024 * 1024 {
-            return Err(ExtfsError::Corrupt("descriptor table implausibly large".into()));
+            return Err(ExtfsError::Corrupt(
+                "descriptor table implausibly large".into(),
+            ));
         }
         let mut buf = vec![0u8; total as usize];
         dev.read_exact_at(GDT_OFFSET, &mut buf)

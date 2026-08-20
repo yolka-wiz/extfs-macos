@@ -17,7 +17,8 @@ dependency introduces a GPL/AGPL/LGPL policy conflict with this MIT project.
 
 | Crate / tool | Version | License | Status |
 |--------------|---------|---------|--------|
-| (none — stdlib-only core) | — | — | — |
+| `sha2` (test tooling only, `extfs-testkit`) | 0.10 | MIT OR Apache-2.0 | Reviewed 2026-08-20; used only for manifest hashing in test/CI, not in the shipping core |
+| (core crates) | — | stdlib-only | — |
 
 ## Reference / oracle tools (not linked into the shipping core)
 

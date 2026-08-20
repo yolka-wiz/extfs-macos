@@ -94,15 +94,24 @@ mod tests {
     #[test]
     fn short_buffer_is_error_not_panic() {
         let b = [0u8; 2];
-        assert_eq!(u16le(&b, 1), Err(ExtfsError::Corrupt("size overflow".into())));
-        assert_eq!(u32le(&b, 0), Err(ExtfsError::Corrupt("size overflow".into())));
+        assert_eq!(
+            u16le(&b, 1),
+            Err(ExtfsError::Corrupt("size overflow".into()))
+        );
+        assert_eq!(
+            u32le(&b, 0),
+            Err(ExtfsError::Corrupt("size overflow".into()))
+        );
         assert!(u16le(&b, 3).is_err());
     }
 
     #[test]
     fn offset_arithmetic_overflow_is_error() {
         assert_eq!(u16le(&[], usize::MAX), Err(ExtfsError::Overflow));
-        assert_eq!(checked_range(u64::MAX, 2, u64::MAX), Err(ExtfsError::Overflow));
+        assert_eq!(
+            checked_range(u64::MAX, 2, u64::MAX),
+            Err(ExtfsError::Overflow)
+        );
         assert_eq!(checked_range(10, 5, 15), Ok(()));
         assert_eq!(checked_range(10, 6, 15), Err(ExtfsError::Overflow));
     }
