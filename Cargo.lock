@@ -5,6 +5,9 @@ version = 3
 [[package]]
 name = "extfs-block"
 version = "0.1.0"
+dependencies = [
+ "extfs-core",
+]
 
 [[package]]
 name = "extfs-capi"

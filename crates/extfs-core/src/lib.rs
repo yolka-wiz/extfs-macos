@@ -10,9 +10,14 @@
 //! * Never silently accept an unsupported incompatible feature bit.
 //! * Never mutate a source image.
 
+pub mod block;
 pub mod bytes;
 pub mod error;
+pub mod features;
+pub mod groups;
+pub mod superblock;
 
+pub use block::Block;
 pub use error::{ExtfsError, ExtfsResult};
 
 /// The ext4 on-disk magic number ("\123\357").

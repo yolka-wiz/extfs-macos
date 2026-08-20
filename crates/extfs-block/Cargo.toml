@@ -10,3 +10,4 @@ description = "Read-only block-device abstraction for extfs"
 name = "extfs_block"
 
 [dependencies]
+extfs-core = { path = "../extfs-core" }

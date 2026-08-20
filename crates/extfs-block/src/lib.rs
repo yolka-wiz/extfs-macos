@@ -102,6 +102,24 @@ impl BlockDevice for FileBlockDevice {
     }
 }
 
+impl extfs_core::Block for FileBlockDevice {
+    fn len(&self) -> u64 {
+        self.len
+    }
+    fn read_exact_at(&self, offset: u64, dst: &mut [u8]) -> extfs_core::ExtfsResult<()> {
+        self.read_at(offset, dst).map_err(|_| extfs_core::ExtfsError::Io)
+    }
+}
+
+impl extfs_core::Block for MemoryBlockDevice {
+    fn len(&self) -> u64 {
+        self.bytes.len() as u64
+    }
+    fn read_exact_at(&self, offset: u64, dst: &mut [u8]) -> extfs_core::ExtfsResult<()> {
+        self.read_at(offset, dst).map_err(|_| extfs_core::ExtfsError::Io)
+    }
+}
+
 /// An in-memory [`BlockDevice`] for tests and fuzzing. Cheap to construct from
 /// raw image bytes.
 pub struct MemoryBlockDevice {
