@@ -247,13 +247,16 @@ fn walks_directory_tree_symlinks_and_paths() {
     let n2 = fs.read_file(deep, 0, &mut buf2).unwrap();
     assert_eq!(&buf2[..n2], b"alpha content\n");
 
-    // Symlink resolution.
+    // Symlink resolution: lookup_path follows /dir/link to its target file.
     let link = fs.lookup_path("/dir/link").expect("symlink resolves");
     assert_eq!(
         link, deep,
         "symlink /dir/link should resolve to file.txt inode"
     );
-    let target = fs.readlink(fs.lookup_path("/dir/link").unwrap()).unwrap();
+    // The raw symlink inode (unfollowed) exposes the target string.
+    let dir_ino = fs.lookup_path("/dir").unwrap();
+    let link_ino = fs.lookup(dir_ino, b"link").expect("raw link entry exists");
+    let target = fs.readlink(link_ino).unwrap();
     assert_eq!(target, b"sub/file.txt");
 
     // Directory node must not be readable as a file.

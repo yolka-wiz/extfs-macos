@@ -23,15 +23,19 @@ DUMP="$REPO/target/debug/extfs-dump"
 
 # Project a manifest line to comparable columns, type-aware:
 #   reg -> path|reg|size|sha256 ; dir -> path|dir ; lnk -> path|lnk|target
-# This ignores on-disk vs host metadata (ino/mode/nlink) and directory size.
+# This ignores on-disk vs host metadata (ino/mode/nlink) and directory size,
+# and drops `lost+found` (mke2fs housekeeping in the image root, not in the
+# host staging tree).
 project() {
-  awk -F'|' '{
+  awk -F'|' '
+    $1=="lost+found" { next }
+    {
     t=$2; sha=$7; tgt=$8
     if (t=="reg") print $1"|reg|"$3"|"sha
     else if (t=="dir") print $1"|dir"
     else if (t=="lnk") print $1"|lnk|"tgt
     else print $1"|"t
-  }' | sort
+    }' | sort
 }
 
 filter_names() {

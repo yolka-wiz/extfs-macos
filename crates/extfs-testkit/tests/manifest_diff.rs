@@ -183,6 +183,10 @@ impl Scratch {
         let mut lines: Vec<String> = String::from_utf8(out.stdout)
             .ok()?
             .lines()
+            // mke2fs auto-creates a `lost+found` dir at the root that the host
+            // staging tree (test content) does not contain; it is filesystem
+            // housekeeping, not content under test, so exclude it.
+            .filter(|l| !l.starts_with("lost+found|"))
             .map(project)
             .collect();
         lines.sort();

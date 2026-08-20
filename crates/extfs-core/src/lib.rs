@@ -22,6 +22,7 @@ pub mod inode;
 pub mod read_only;
 pub mod superblock;
 pub mod types;
+pub mod validation;
 
 pub use block::Block;
 pub use error::{ExtfsError, ExtfsResult};

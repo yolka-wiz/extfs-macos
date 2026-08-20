@@ -11,9 +11,15 @@ use crate::bytes::{u16le, u32le};
 use crate::error::{ExtfsError, ExtfsResult};
 use crate::superblock::Superblock;
 
-/// GDT always starts immediately after the 1024-byte superblock, i.e. at byte
-/// offset 2048 regardless of block size.
-const GDT_OFFSET: u64 = 2048;
+/// The group-descriptor table begins in the block immediately following the
+/// block holding the primary superblock: byte offset `(first_data_block + 1) *
+/// block_size`. For a 1 KiB-block fs `first_data_block == 1` so the GDT starts
+/// at byte 2048 (block 2); for larger blocks `first_data_block == 0` and the
+/// GDT starts at `block_size` (e.g. byte 4096 at block 1), sharing block 0 with
+/// the superblock. Empirically verified against `mke2fs` for 1024/2048/4096.
+fn gdt_offset(sb: &Superblock) -> u64 {
+    (u64::from(sb.first_data_block) + 1) * u64::from(sb.block_size)
+}
 
 /// One parsed group descriptor (normalized to 64-bit bases internally).
 #[derive(Debug, Clone)]
@@ -58,7 +64,7 @@ impl GroupTable {
             ));
         }
         let mut buf = vec![0u8; total as usize];
-        dev.read_exact_at(GDT_OFFSET, &mut buf)
+        dev.read_exact_at(gdt_offset(sb), &mut buf)
             .map_err(|_| ExtfsError::Io)?;
 
         let mut groups = Vec::with_capacity(n as usize);

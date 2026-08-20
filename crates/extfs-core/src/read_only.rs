@@ -23,7 +23,13 @@ impl<B: Block> Filesystem<B> {
     pub fn open(dev: B) -> ExtfsResult<Self> {
         let sb = read_superblock(&dev)?;
         let gdt = GroupTable::read(&dev, &sb)?;
-        Ok(Self { dev, sb, gdt })
+        let fs = Self { dev, sb, gdt };
+        // Cheap O(groups) structural validation of all on-disk addresses
+        // (group-descriptor pointers + superblock geometry) against the
+        // device length. Bails with Corrupt on the first violation. No
+        // per-inode / per-block reads.
+        crate::validation::validate(&fs.dev, &fs.sb, &fs.gdt)?;
+        Ok(fs)
     }
 
     pub fn gdt(&self) -> &GroupTable {
@@ -175,31 +181,63 @@ impl<B: Block> Filesystem<B> {
         Err(ExtfsError::NotFound)
     }
 
-    /// Resolve an absolute or relative `/`-separated path to an inode.
+    /// Resolve a `/`-separated path to an inode, following symlinks.
+    ///
+    /// Paths are resolved from the root inode (2). `..` is rejected (the core
+    /// does not keep parent pointers); `.` and empty segments are skipped.
+    /// Symlinks encountered as components are followed: an **absolute** target
+    /// restarts from root, a **relative** target is resolved against the
+    /// directory that contained the link (POSIX semantics). A symlink loop is
+    /// bounded by a depth limit and reported as an invalid name.
     pub fn lookup_path(&self, path: &str) -> ExtfsResult<u64> {
-        let root = 2u64; // root inode
-        let mut cur = root;
-        let trimmed = path.trim_start_matches('/');
-        if trimmed.is_empty() {
-            return Ok(root);
-        }
-        for comp in trimmed.split('/') {
+        let mut cur = 2u64; // root inode
+        for comp in path.split('/') {
             if comp.is_empty() || comp == "." {
                 continue;
             }
             if comp == ".." {
-                // .. handled by reading the parent linkage; keep simple:
-                // resolve .. from the containing directory. For MVP we rely on
-                // the caller walking from root, so reject .. here.
                 return Err(ExtfsError::InvalidName);
             }
-            cur = self.lookup(cur, comp.as_bytes())?;
-            if self.inode(cur)?.is_symlink() {
-                // Follow symlinks in path components (target is raw bytes).
-                let target = self.readlink(cur)?;
-                let t = String::from_utf8_lossy(&target);
-                cur = self.lookup_path(&t)?;
+            let ino = self.lookup(cur, comp.as_bytes())?;
+            cur = self.follow_symlinks(ino, cur)?;
+        }
+        Ok(cur)
+    }
+
+    /// Follow `ino` if it is a symlink (with loop protection). `parent` is the
+    /// directory that contained the link, used as the base for relative
+    /// targets. Returns the final resolved inode.
+    fn follow_symlinks(&self, ino: u64, parent: u64) -> ExtfsResult<u64> {
+        self.follow_rec(ino, parent, 0)
+    }
+
+    fn follow_rec(&self, ino: u64, parent: u64, depth: u32) -> ExtfsResult<u64> {
+        if depth > 40 {
+            // Symlink loop: bounded, reported deterministically.
+            return Err(ExtfsError::InvalidName);
+        }
+        if !self.inode(ino)?.is_symlink() {
+            return Ok(ino);
+        }
+        let target = self.readlink(ino)?;
+        let s = String::from_utf8_lossy(&target).into_owned();
+        let comps: Vec<&str> = s
+            .split('/')
+            .filter(|c| !c.is_empty() && *c != ".")
+            .collect();
+        if comps.is_empty() {
+            return Err(ExtfsError::InvalidName);
+        }
+        // Absolute targets restart from root; relative targets resolve against
+        // the directory that held the link.
+        let start = if s.starts_with('/') { 2u64 } else { parent };
+        let mut cur = start;
+        for comp in comps {
+            if comp == ".." {
+                return Err(ExtfsError::InvalidName);
             }
+            let nxt = self.lookup(cur, comp.as_bytes())?;
+            cur = self.follow_rec(nxt, cur, depth + 1)?;
         }
         Ok(cur)
     }
