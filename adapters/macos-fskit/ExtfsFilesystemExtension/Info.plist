@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!--
+        Extension Info.plist — UNVERIFIED. Field names / values follow Apple's
+        FSKit docs and the stock FSKit sample; confirm against the SDK on a
+        real Mac. In particular:
+          * NSPrincipalClass names the class FSKit instantiates as the module.
+          * FSKit media matching (what device types / volume/kinds this module
+            probes) lives here; the exact keys differ by macOS release.
+        EXTFS_FSKIT_MEDIA_TYPES is an opaque hint; the real matching keys must
+        be filled in during validation.
+    -->
+    <key>CFBundlePackageType</key>
+    <string>XPC!</string>
+
+    <key>CFBundleExecutable</key>
+    <string>$(EXECUTABLE_NAME)</string>
+
+    <key>CFBundleIdentifier</key>
+    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+
+    <key>CFBundleName</key>
+    <string>$(PRODUCT_NAME)</string>
+
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+
+    <key>CFBundleVersion</key>
+    <string>1</string>
+
+    <!-- FSKit instantiates the module through this class. -->
+    <key>NSPrincipalClass</key>
+    <string>$(PRODUCT_MODULE_NAME).ExtfsFileSystemModule</string>
+
+    <!--
+        Media matching: declare which block resources this module is willing
+        to probe. TODO(FSKit): populate with the real FSKit matching keys
+        (typically extended attributes / volume-kind / device-type filters)
+        once validated. The intent is that it probes attached raw disk images
+        that carry an ext{2,3,4} superblock, which the Rust core then validates.
+    -->
+    <key>EXTFS_FSKIT_MEDIA_TYPES</key>
+    <array>
+        <string>disk-image</string>
+        <string>block-device</string>
+    </array>
+</dict>
+</plist>

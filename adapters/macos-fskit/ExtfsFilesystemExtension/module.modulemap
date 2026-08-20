@@ -1,0 +1,22 @@
+// module.modulemap
+//
+// Alternative to the bridging header: exposes the Rust C ABI as a Clang module
+// named `ExtfsC` so Swift can `import ExtfsC` directly.
+//
+// The `header` path is relative to THIS file's directory, so it reaches up out
+// of adapters/macos-fskit into the crate:
+//   adapters/macos-fskit/ExtfsFilesystemExtension/ → ../../../
+//   → repo root → crates/extfs-capi/include/extfs.h
+//
+// Use EITHER this module map (SWIFT_INCLUDE_PATHS pointing at this directory)
+// OR the bridging header (HEADER_SEARCH_PATHS pointing at the crate include
+// dir) — not both, to avoid redeclaration. The Xcode project uses the bridging
+// header; this map is the documented fallback for swiftc-based or
+// SwiftPM-driven builds.
+//
+// UNVERIFIED: the correct Clang importer behavior for this header must be
+// confirmed on a real Mac toolchain.
+module ExtfsC {
+    header "../../../../crates/extfs-capi/include/extfs.h"
+    export *
+}

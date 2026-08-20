@@ -7,5 +7,9 @@
 *.raw
 /mountpoint/
 /fixtures-*/
+/tests/fixtures/
+/tests/manifests/
+*.host.manifest
+*.extfs.manifest
 Cargo.lock-*
 .DS_Store

@@ -64,3 +64,38 @@ has been compiled or run for macOS.
 
 Until these are answered by real hardware/VM runs, **assume none of the macOS
 path works**.
+
+---
+
+## Adapter scaffold status (added by scaffold task)
+
+An **unverified Swift FSKit skeleton** now exists at `adapters/macos-fskit/`
+(host app + plugin-style filesystem-extension target) per plan section 4.5. It
+is **scaffold only** — authored on Linux with no Swift toolchain, so it is
+**not compiled and not validated**. See `adapters/macos-fskit/README.md` for
+the full inventory and TODO list. Highlights:
+
+- Marshals every FSKit operation to the Rust C ABI in
+  `crates/extfs-capi/include/extfs.h` via a bridging header
+  (`HEADER_SEARCH_PATHS = $(SRCROOT)/../../crates/extfs-capi/include`) and an
+  alternate `module.modulemap`; the Swift layer contains **no ext4 parsing**.
+- `FSBlockDeviceResource`-backed `extfs_block_ops` adapter
+  (`ExtfsBlockOps.swift` / `MacBlockDevice.swift`); the FSKit read call is
+  stubbed to `EIO` until verified so the Rust core never sees garbage.
+- `com.apple.developer.fskit.fsmodule` entitlement + media matching in the
+  extension `Info.plist`; mutations return `EXTFS_EROFS`.
+- `.github/workflows/macos-build.yml` builds/tests the Rust core and
+  cross-compiles `extfs-core` for `aarch64-apple-darwin` (verified); the signed
+  FSKit activation path is explicitly **not** covered by CI (needs a real Mac).
+
+### What has been verified vs not
+
+- **Verified (on Linux):** `extfs-core` builds and tests on the host, and
+  `cargo build -p extfs-core --target aarch64-apple-darwin` succeeds;
+  `cargo check -p extfs-capi --target aarch64-apple-darwin` type-checks. The
+  `extfs-capi` staticlib/cdylib **link** step needs the Apple SDK/linker and is
+  not reproducible on Linux.
+- **NOT verified (anywhere):** all Swift/FSKit behavior — compilation,
+  entitlement acceptance, media matching, probing, mounting, and read-only
+  semantics. These require the hardware/VM runs described above.
+

@@ -1,0 +1,344 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* ExtfsHostApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* ExtfsHostApp.swift */; };
+		A10000000000000000000002 /* ExtfsFileSystemModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* ExtfsFileSystemModule.swift */; };
+		A10000000000000000000003 /* ExtfsFileSystemExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* ExtfsFileSystemExtension.swift */; };
+		A10000000000000000000004 /* ExtfsCoreBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* ExtfsCoreBridge.swift */; };
+		A10000000000000000000005 /* ExtfsBlockOps.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* ExtfsBlockOps.swift */; };
+		A10000000000000000000006 /* MacBlockDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* MacBlockDevice.swift */; };
+		A10000000000000000000007 /* ExtfsFilesystemExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000032 /* ExtfsFilesystemExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A100000000000000000000B1 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A10000000000000000000007 /* ExtfsFilesystemExtension.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000011 /* ExtfsHostApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtfsHostApp.swift; sourceTree = "<group>"; };
+		A10000000000000000000012 /* ExtfsFileSystemModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtfsFileSystemModule.swift; sourceTree = "<group>"; };
+		A10000000000000000000013 /* ExtfsFileSystemExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtfsFileSystemExtension.swift; sourceTree = "<group>"; };
+		A10000000000000000000014 /* ExtfsCoreBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtfsCoreBridge.swift; sourceTree = "<group>"; };
+		A10000000000000000000015 /* ExtfsBlockOps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtfsBlockOps.swift; sourceTree = "<group>"; };
+		A10000000000000000000016 /* MacBlockDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacBlockDevice.swift; sourceTree = "<group>"; };
+		A10000000000000000000017 /* ExtfsBridging.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ExtfsBridging.h; sourceTree = "<group>"; };
+		A10000000000000000000018 /* module.modulemap */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.modulemap; path = module.modulemap; sourceTree = "<group>"; };
+		A10000000000000000000019 /* Info.plist (extension) */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1000000000000000000001A /* ExtfsFilesystemExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ExtfsFilesystemExtension.entitlements; sourceTree = "<group>"; };
+		A1000000000000000000001B /* Info.plist (host) */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000000000000000000031 /* ExtfsHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ExtfsHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000032 /* ExtfsFilesystemExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ExtfsFilesystemExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A100000000000000000000A1 /* Frameworks (host) */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A100000000000000000000A2 /* Frameworks (extension) */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000061 = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000062 /* ExtfsHost */,
+				A10000000000000000000063 /* ExtfsFilesystemExtension */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000062 /* ExtfsHost */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000011 /* ExtfsHostApp.swift */,
+				A1000000000000000000001B /* Info.plist (host) */,
+			);
+			path = ExtfsHost;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000063 /* ExtfsFilesystemExtension */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000012 /* ExtfsFileSystemModule.swift */,
+				A10000000000000000000013 /* ExtfsFileSystemExtension.swift */,
+				A10000000000000000000014 /* ExtfsCoreBridge.swift */,
+				A10000000000000000000015 /* ExtfsBlockOps.swift */,
+				A10000000000000000000016 /* MacBlockDevice.swift */,
+				A10000000000000000000017 /* ExtfsBridging.h */,
+				A10000000000000000000018 /* module.modulemap */,
+				A1000000000000000000001A /* ExtfsFilesystemExtension.entitlements */,
+				A10000000000000000000019 /* Info.plist (extension) */,
+			);
+			path = ExtfsFilesystemExtension;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000000000000000000071 /* ExtfsHost */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000082 /* Build configuration list for PBXNativeTarget "ExtfsHost" */;
+			buildPhases = (
+				A100000000000000000000A1 /* Frameworks (host) */,
+				A100000000000000000000C1 /* Sources (host) */,
+				A100000000000000000000B1 /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A10000000000000000000091 /* PBXTargetDependency */,
+			);
+			name = ExtfsHost;
+			productName = ExtfsHost;
+			productReference = A10000000000000000000031 /* ExtfsHost.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A10000000000000000000072 /* ExtfsFilesystemExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000083 /* Build configuration list for PBXNativeTarget "ExtfsFilesystemExtension" */;
+			buildPhases = (
+				A100000000000000000000A2 /* Frameworks (extension) */,
+				A100000000000000000000C2 /* Sources (extension) */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ExtfsFilesystemExtension;
+			productName = ExtfsFilesystemExtension;
+			productReference = A10000000000000000000032 /* ExtfsFilesystemExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000060 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					A10000000000000000000071 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					A10000000000000000000072 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = A10000000000000000000081 /* Build configuration list for PBXProject "ExtfsMacOS" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A10000000000000000000061;
+			productRefGroup = A10000000000000000000061;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A10000000000000000000071 /* ExtfsHost */,
+				A10000000000000000000072 /* ExtfsFilesystemExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A100000000000000000000C1 /* Sources (host) */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000001 /* ExtfsHostApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A100000000000000000000C2 /* Sources (extension) */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000002 /* ExtfsFileSystemModule.swift in Sources */,
+				A10000000000000000000003 /* ExtfsFileSystemExtension.swift in Sources */,
+				A10000000000000000000004 /* ExtfsCoreBridge.swift in Sources */,
+				A10000000000000000000005 /* ExtfsBlockOps.swift in Sources */,
+				A10000000000000000000006 /* MacBlockDevice.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A10000000000000000000091 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000072 /* ExtfsFilesystemExtension */;
+			targetProxy = A10000000000000000000092 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXContainerItemProxy section */
+		A10000000000000000000092 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000060 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000072;
+			remoteInfo = ExtfsFilesystemExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin XCBuildConfiguration section */
+		A100000000000000000000D1 /* Debug (project) */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A100000000000000000000D2 /* Release (project) */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A100000000000000000000D3 /* Debug (host) */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "-";
+				INFOPLIST_FILE = ExtfsHost/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "org.extfs.macos.host";
+				PRODUCT_NAME = ExtfsHost;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A100000000000000000000D4 /* Release (host) */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "-";
+				INFOPLIST_FILE = ExtfsHost/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "org.extfs.macos.host";
+				PRODUCT_NAME = ExtfsHost;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A100000000000000000000D5 /* Debug (extension) */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_ENTITLEMENTS = ExtfsFilesystemExtension/ExtfsFilesystemExtension.entitlements;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../../crates/extfs-capi/include",
+				);
+				INFOPLIST_FILE = ExtfsFilesystemExtension/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "org.extfs.macos.filesystem";
+				PRODUCT_NAME = ExtfsFilesystemExtension;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = ExtfsFilesystemExtension/ExtfsBridging.h;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A100000000000000000000D6 /* Release (extension) */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_ENTITLEMENTS = ExtfsFilesystemExtension/ExtfsFilesystemExtension.entitlements;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../../crates/extfs-capi/include",
+				);
+				INFOPLIST_FILE = ExtfsFilesystemExtension/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "org.extfs.macos.filesystem";
+				PRODUCT_NAME = ExtfsFilesystemExtension;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = ExtfsFilesystemExtension/ExtfsBridging.h;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A10000000000000000000081 /* Build configuration list for PBXProject "ExtfsMacOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A100000000000000000000D1 /* Debug (project) */,
+				A100000000000000000000D2 /* Release (project) */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000082 /* Build configuration list for PBXNativeTarget "ExtfsHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A100000000000000000000D3 /* Debug (host) */,
+				A100000000000000000000D4 /* Release (host) */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000083 /* Build configuration list for PBXNativeTarget "ExtfsFilesystemExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A100000000000000000000D5 /* Debug (extension) */,
+				A100000000000000000000D6 /* Release (extension) */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A10000000000000000000060 /* Project object */;
+}

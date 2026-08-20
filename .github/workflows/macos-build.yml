@@ -1,0 +1,115 @@
+name: macos
+
+# macOS build job.
+#
+# HONESTY / SCOPE: this job proves that
+#   (a) the Rust core (extfs-core + extfs-capi) builds and TESTS on a real
+#       macOS runner, and
+#   (b) the core cross-compiles for aarch64-apple-darwin.
+# It does NOT (and cannot) validate that the Swift FSKit adapter activates —
+# FSKit module installation/activation requires the app-extension to be SIGNED
+# with the com.apple.developer.fskit.fsmodule entitlement and run on a Mac
+# (ideally a VM / self-hosted runner). So:
+#   * all builds are UNSIGNED (CODE_SIGNING_ALLOWED=NO), and
+#   * the Swift xcodebuild step is best-effort: it ATTEMPTS an unsigned build
+#     of the FSKit project when one exists, but a failure there is explicitly
+#     reported as "Swift/FSKit not covered by this CI" rather than failing the
+#     job, because the adapter cannot be validated on hosted macOS runners.
+#   * the Rust-core steps below ARE gating: the core is the verified part.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '*.md']
+  pull_request:
+    paths-ignore: ['docs/**', '*.md']
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---- Job A: the Rust core is the part this CI actually verifies ----
+  rust-core:
+    # arm64-style macOS runner. macOS 15.4+ is the target floor per the plan;
+    # fall back to 14 if 15 is unavailable on the org's runner set.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain + mac host target
+        run: |
+          rustup show 2>/dev/null || (rustup toolchain install stable --profile minimal && rustup default stable)
+          rustup target add aarch64-apple-darwin
+
+      - name: Build extfs-core + extfs-capi (host target)
+        run: |
+          cargo build -p extfs-core
+          cargo check -p extfs-capi
+
+      - name: Test extfs-core
+        run: cargo test -p extfs-core
+
+      - name: Cross-compile core for aarch64-apple-darwin (explicit step)
+        run: |
+          # Pure-Rust core: compiles for the Mac target without an Apple SDK.
+          cargo build -p extfs-core --target aarch64-apple-darwin
+          # C ABI: type-check (compiles); staticlib/cdylib LINKING needs the
+          # Apple SDK + linker, covered by the xcodebuild step below.
+          cargo check -p extfs-capi --target aarch64-apple-darwin
+
+  # ---- Job B: Swift/FSKit scaffold — best-effort, NON-GATING ----
+  # This proves we CAN kick off an unsigned xcodebuild of the adapter project
+  # if it exists. It does NOT prove FSKit runtime activation.
+  fskit-scaffold:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Locate FSKit adapter project
+        id: locate
+        run: |
+          if [ -f "adapters/macos-fskit/ExtfsMacOS.xcodeproj/project.pbxproj" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Cross-compile Rust C ABI (staticlib) for the Mac
+        if: steps.locate.outputs.present == 'true'
+        run: |
+          rustup toolchain install stable --profile minimal || true
+          rustup target add aarch64-apple-darwin
+          # panic=unwind keeps the FFI catch_unwind containment effective.
+          RUSTFLAGS="-C panic=unwind" \
+            cargo build -p extfs-capi --target aarch64-apple-darwin --release
+
+      - name: Attempt unsigned xcodebuild of FSKit project (BEST-EFFORT)
+        if: steps.locate.outputs.present == 'true'
+        continue-on-error: true
+        run: |
+          set +e
+          LIB_DIR="$(pwd)/target/aarch64-apple-darwin/release"
+          xcodebuild \
+            -project adapters/macos-fskit/ExtfsMacOS.xcodeproj \
+            -scheme ExtfsHost \
+            -configuration Debug \
+            -sdk macosx \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            OTHER_LDFLAGS="-L${LIB_DIR} -lextfs_capi" \
+            HEADER_SEARCH_PATHS="$(pwd)/crates/extfs-capi/include" \
+            build
+          rc=$?
+          echo "xcodebuild exit code: $rc"
+          if [ $rc -ne 0 ]; then
+            echo "::warning::Swift/FSKit scaffold did not build here. This is EXPECTED:"
+            echo "::warning::the Swift adapter is UNVERIFIED and must be validated on a real Mac"
+            echo "::warning::(macOS VM / self-hosted runner) with the FSKit entitlement and signing."
+          fi
+          exit 0   # never gate on the unverified Swift layer
+
+      - name: Summary
+        run: |
+          echo "Rust core build/test + aarch64 cross-compile: COVERED by rust-core job."
+          echo "FSKit runtime activation / signing / mounting: NOT covered by this CI (needs a real Mac)."

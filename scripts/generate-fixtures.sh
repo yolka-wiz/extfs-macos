@@ -34,7 +34,10 @@ mkdir -p "$REPO/target"
 
 # Working staging root.
 STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
+# Scratch dir for the temporary image files; kept outside $STAGE so the
+# populate `find` never sees (and writes into) the image-under-construction.
+TMPIMGDIR="$(mktemp -d)"
+trap 'rm -rf "$STAGE" "$TMPIMGDIR"' EXIT
 
 # Reusable: emit the canonical HOST manifest for a staging root.
 # args: <stage_dir> <manifest_path>
@@ -111,8 +114,9 @@ profile() {
   rm -rf "$STAGE"/* 2>/dev/null || true
   build_tree "$STAGE"
 
-  # create image
-  local tmp="$STAGE/$name.raw"
+  # create image (in a scratch dir OUTSIDE $STAGE so the populate `find`
+  # never tries to write the image into itself)
+  local tmp="${TMPIMGDIR}/$name.raw"
   dd if=/dev/zero of="$tmp" bs=1M count=0 seek="$mb" 2>/dev/null
   mke2fs -q -F $extra "$tmp" >/dev/null
   debugfs_populate "$tmp" "$STAGE"
@@ -134,9 +138,17 @@ profile ext2_b1k "-t ext2 -b 1024" 32
 profile ext2_b4k "-t ext2 -b 4096" 64
 profile ext3 "-t ext3" 64
 profile ext4_default "-t ext4" 64
-profile ext4_noextents "-t ext4 -O ^extents" 64
+profile ext4_noextents "-t ext4 -O ^extents,^64bit,^metadata_csum" 64
 profile ext4_64bit "-t ext4 -O 64bit,^metadata_csum" 64
 # ext4 with 1 KiB blocks to stress small-block directory/extent interaction.
 profile ext4_b1k "-t ext4 -b 1024" 128
+# ext4 with 2 KiB blocks (the 1024/2048/4096 block-size set is now fully
+# supported by the core thanks to the GDT-offset fix in groups.rs).
+profile ext4_b2k "-t ext4 -b 2048" 96
+# ext4 WITHOUT extents AND without 64bit/metadata_csum/flex_bg so files use
+# the legacy direct/indirect block map instead of extent trees.
+profile ext4_legacy "-t ext4 -O ^extents,^64bit,^metadata_csum,^flex_bg" 64
+# ext2 (no journal, no extents) - the purest legacy block-map path.
+profile ext2_legacy "-t ext2" 64
 
 echo "Fixtures generated in tests/fixtures; manifests in tests/manifests."

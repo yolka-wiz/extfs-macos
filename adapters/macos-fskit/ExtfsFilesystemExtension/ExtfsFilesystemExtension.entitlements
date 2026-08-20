@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!--
+        FSKit requires the extension to carry this entitlement; without it the
+        FSKit runtime will not accept the module (see the plan, section 4.5 and
+        docs/macos-setup.md). It must be part of a signed, deployable build; the
+        CI job builds unsigned (CODE_SIGNING_ALLOWED=NO) and therefore cannot
+        validate activation.
+    -->
+    <key>com.apple.developer.fskit.fsmodule</key>
+    <true/>
+</dict>
+</plist>
