@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/extfs-core",
+    "crates/extfs-block",
+    "crates/extfs-capi",
+    "crates/extfs-inspect",
+    "crates/extfs-cat",
+    "crates/extfs-testkit",
+]
+
+# Stay lean. Only add a dependency when the standard library genuinely cannot
+# do the job. Dependencies are license-reviewed by scripts/check-licenses.py in CI.
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.80"
+
+[workspace.dependencies]
+# No external dependencies in the core. If one is needed, add it here so the
+# license inventory script has a single source of truth to audit.
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"

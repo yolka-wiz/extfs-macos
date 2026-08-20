@@ -1,0 +1,15 @@
+[package]
+name = "extfs-cat"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Read raw inode bytes from an extfs image (vs kernel reads)"
+
+[[bin]]
+name = "extfs-cat"
+path = "src/main.rs"
+
+[dependencies]
+extfs-core = { path = "../extfs-core" }
+extfs-block = { path = "../extfs-block" }

@@ -1,0 +1,17 @@
+[package]
+name = "extfs-capi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Narrow panic-safe C ABI for extfs (Swift FSKit / FUSE adapters)"
+
+[lib]
+name = "extfs_capi"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+extfs-core = { path = "../extfs-core" }
+
+[features]
+default = []

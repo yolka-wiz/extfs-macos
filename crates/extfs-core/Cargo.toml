@@ -1,0 +1,12 @@
+[package]
+name = "extfs-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Portable read-only ext2/ext3/ext4 parser core"
+
+[lib]
+name = "extfs_core"
+
+[dependencies]

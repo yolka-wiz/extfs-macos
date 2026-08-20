@@ -1,0 +1,12 @@
+[package]
+name = "extfs-block"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Read-only block-device abstraction for extfs"
+
+[lib]
+name = "extfs_block"
+
+[dependencies]

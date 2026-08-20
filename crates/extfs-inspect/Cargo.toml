@@ -1,0 +1,15 @@
+[package]
+name = "extfs-inspect"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Print extfs on-disk metadata as JSON (vs dumpe2fs)"
+
+[[bin]]
+name = "extfs-inspect"
+path = "src/main.rs"
+
+[dependencies]
+extfs-core = { path = "../extfs-core" }
+extfs-block = { path = "../extfs-block" }

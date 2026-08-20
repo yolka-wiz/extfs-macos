@@ -1,0 +1,11 @@
+/target
+**/*.rs.bk
+*.img
+*.ext4
+*.ext3
+*.ext2
+*.raw
+/mountpoint/
+/fixtures-*/
+Cargo.lock-*
+.DS_Store
