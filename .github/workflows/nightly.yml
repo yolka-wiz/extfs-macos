@@ -1,0 +1,68 @@
+name: nightly
+
+# Nightly longer-fuzz + full differential job.
+#
+# Runs every day at 04:00 UTC and on manual dispatch. Unlike the PR-time
+# linux.yml (which runs the short 400-iteration deterministic fuzz smoke), this
+# job runs a LONGER fuzz: it points the shared entrypoint
+# (scripts/run-fuzz-smoke.sh) at a 5000-iteration budget with more byte flips
+# per image via EXTFS_FUZZ_ITERATIONS / EXTFS_FUZZ_MAX_MUTATIONS. The harness
+# keeps the same deterministic seed, so a given knob set is reproducible.
+# It also runs the full differential (generate-fixtures.sh + compare-manifest.sh)
+# and the rest of the gate to catch overnight regressions.
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+    inputs:
+      fuzz_iterations:
+        description: 'Number of fuzz iterations (default 5000)'
+        required: false
+        default: '5000'
+
+concurrency:
+  group: nightly-fuzz
+  cancel-in-progress: false
+
+jobs:
+  long-fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain & deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y e2fsprogs fuse3 libfuse3-dev pkg-config
+          rustup show 2>/dev/null || (rustup toolchain install stable --profile minimal && rustup default stable)
+          rustup component add rustfmt clippy
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy (strict)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Build
+        run: cargo build --workspace
+
+      - name: Unit + differential + fuzz tests
+        run: cargo test --workspace
+
+      - name: Long fuzz (release, nightly budget)
+        env:
+          EXTFS_FUZZ_ITERATIONS: ${{ github.event.inputs.fuzz_iterations || '5000' }}
+          EXTFS_FUZZ_MAX_MUTATIONS: '12'
+        # 5000 iterations x 1..=12 flips/image in release finishes in a few
+        # minutes on a standard 2-core runner; keeps nightly bounded.
+        run: ./scripts/run-fuzz-smoke.sh
+
+      - name: Generate fixtures
+        run: ./scripts/generate-fixtures.sh
+
+      - name: Differential manifest comparison
+        run: ./scripts/compare-manifest.sh
+
+      - name: License policy
+        run: python3 scripts/check-licenses.py

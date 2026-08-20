@@ -13,5 +13,5 @@ path = "src/main.rs"
 [dependencies]
 extfs-core = { path = "../../crates/extfs-core" }
 extfs-block = { path = "../../crates/extfs-block" }
-fuser = { version = "0.15", default-features = false }
+fuser = { version = "0.16", default-features = false }
 libc = "0.2"

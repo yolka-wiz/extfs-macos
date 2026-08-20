@@ -20,7 +20,26 @@ use std::process::Command;
 use extfs_block::MemoryBlockDevice;
 use extfs_core::{ExtfsError, Filesystem};
 
+// Default iteration budget and per-image flip budget. These are the same values
+// historical runs used, so with the knobs unset the sequence is bit-for-bit
+// identical to before (deterministic seed, see SEED below).
 const MUTATIONS: usize = 400;
+const MAX_FLIPS_PER_IMAGE: usize = 5;
+const SEED: u64 = 0x9E3779B97F4A7C15;
+
+// Read an env-var override for a usize knob, falling back to `default` when the
+// variable is unset or unparsable. Defaulting to the compile-time constant keeps
+// PR-time CI (knobs unset) on the exact same deterministic sequence as before.
+//
+//   EXTFS_FUZZ_ITERATIONS     — total mutated images to exercise (default 400)
+//   EXTFS_FUZZ_MAX_MUTATIONS  — upper bound of random byte flips per image
+//                               (default 5; 1 + rng.range(max), i.e. 1..=max)
+fn env_or(default: usize, name: &str) -> usize {
+    std::env::var(name)
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(default)
+}
 
 fn tool(name: &str) -> bool {
     Command::new("sh")
@@ -113,14 +132,22 @@ fn no_panic_on_corruption() {
         }
     };
     let img_len = base.len() as u64;
-    let mut rng = Rng(0x9E3779B97F4A7C15);
+    // Budget knobs: env-var overridable (nightly runs them larger) but
+    // deterministic — same seed, same sequence for a given knob set.
+    let iterations = env_or(MUTATIONS, "EXTFS_FUZZ_ITERATIONS");
+    let max_flips = env_or(MAX_FLIPS_PER_IMAGE, "EXTFS_FUZZ_MAX_MUTATIONS").max(1);
+    eprintln!(
+        "extfs fuzz-smoke: iterations={iterations} max_flips/image={max_flips} seed=0x{SEED:x}"
+    );
+    let mut rng = Rng(SEED);
     let mut panics = 0;
     let mut successful_opens = 0;
 
-    for _ in 0..MUTATIONS {
+    for _ in 0..iterations {
         let mut mutated = base.clone();
-        // 1-6 mutations per iteration at pseudo-random offsets.
-        let n = 1 + rng.range(5);
+        // 1..=max_flips byte flips per iteration at pseudo-random offsets
+        // (default max_flips = 5 preserves the historical 1..=5 distribution).
+        let n = 1 + rng.range(max_flips);
         for _ in 0..n {
             let off = rng.range(img_len as usize);
             mutated[off] = rng.next() as u8;
@@ -146,7 +173,7 @@ fn no_panic_on_corruption() {
 
     assert_eq!(
         panics, 0,
-        "parser panicked on {panics}/{MUTATIONS} mutated images"
+        "parser panicked on {panics}/{iterations} mutated images"
     );
     // Sanity: at least some mutations still opened successfully, otherwise the
     // mutations were all trivially rejected (still fine, but note it).
